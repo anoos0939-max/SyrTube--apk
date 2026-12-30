@@ -1,0 +1,43 @@
+package com.example.downloader
+
+import android.os.Bundle
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.example.downloader.databinding.ActivityMainBinding
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.stream.StreamInfo
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityMainBinding
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        NewPipe.init(OkHttpDownloader())
+
+        binding.fetchBtn.setOnClickListener {
+            val url = binding.urlInput.text?.toString()?.trim().orEmpty()
+            if (url.isEmpty()) {
+                binding.statusText.text = "Enter URL first"
+                return@setOnClickListener
+            }
+            binding.statusText.text = "Extracting..."
+            lifecycleScope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val service = NewPipe.getServiceByUrl(url) ?: ServiceList.YouTube
+                        val info = StreamInfo.getInfo(service, url)
+                        val count = info.videoStreams.size + info.videoOnlyStreams.size
+                        "Title: ${info.name}\nDuration: ${info.duration}s\nStreams: $count"
+                    }.getOrElse { "Error: ${it.message}" }
+                }
+                binding.statusText.text = result
+            }
+        }
+    }
+}
