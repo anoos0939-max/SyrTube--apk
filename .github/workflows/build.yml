@@ -3,11 +3,15 @@ name: Build SyrTube APK
 on:
   workflow_dispatch:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: تطبيق
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -18,14 +22,30 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Grant gradlew permission if present
+        shell: bash
+        run: |
+          if [ -f "gradlew" ]; then
+            chmod +x gradlew
+          fi
+
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+        shell: bash
+        run: |
+          if [ -f "gradlew" ]; then
+            ./gradlew assembleDebug --no-daemon
+          else
+            gradle assembleDebug --no-daemon
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: SyrTube-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: تطبيق/build/outputs/apk/debug/*.apk
